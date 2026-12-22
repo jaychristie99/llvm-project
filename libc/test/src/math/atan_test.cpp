@@ -16,6 +16,7 @@
 #include "src/__support/macros/attributes.h"
 #include "src/__support/macros/optimization.h"
 #include "src/__support/math/atan_double_eval.h"
+#include "src/__support/math/atan_double_eval_fast.h"
 #include "src/math/atan.h"
 #include "test/UnitTest/FPMatcher.h"
 #include "test/UnitTest/Test.h"
@@ -40,6 +41,10 @@ using LIBC_NAMESPACE::testing::tlog;
 
 LIBC_NOINLINE double atan_double_eval(double x) {
   return LIBC_NAMESPACE::math::double_eval::atan(x);
+}
+
+LIBC_NOINLINE double atan_double_eval_fast(double x) {
+  return LIBC_NAMESPACE::math::double_eval_fast::atan(x);
 }
 
 class AtanTest : public LIBC_NAMESPACE::testing::FPTest<double> {
@@ -182,3 +187,6 @@ LIST_ATAN_TESTS(Default, LIBC_NAMESPACE::atan,
 LIST_ATAN_TESTS(DoubleEval, atan_double_eval,
                 /*ulp_tolerance=*/0.5,
                 /*all_rounding=*/ALL_ROUNDING);
+LIST_ATAN_TESTS(DoubleEvalFast, atan_double_eval_fast,
+                /*ulp_tolerance=*/1.5,
+                /*all_rounding=*/false);
