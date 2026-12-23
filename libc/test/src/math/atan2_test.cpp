@@ -16,22 +16,35 @@
 #include "src/__support/macros/attributes.h"
 #include "src/__support/macros/optimization.h"
 #include "src/__support/math/atan2_double_eval.h"
+#include "src/__support/math/atan2_double_eval_fast.h"
 #include "src/math/atan2.h"
 #include "test/UnitTest/FPMatcher.h"
 #include "test/UnitTest/Test.h"
 #include "utils/MPFRWrapper/MPFRUtils.h"
 
-#ifdef LIBC_MATH_HAS_ASSUME_ROUND_NEAREST_ONLY
+#ifdef LIBC_MATH_HAS_SKIP_ACCURATE_PASS
+#define TOLERANCE 1
+#else
+#define TOLERANCE 0
+#endif // LIBC_MATH_HAS_SKIP_ACCURATE_PASS
+
+#if defined(LIBC_MATH_HAS_SKIP_ACCURATE_PASS) ||                               \
+    defined(LIBC_MATH_HAS_ASSUME_ROUND_NEAREST_ONLY)
 #define ALL_ROUNDING false
 #else
 #define ALL_ROUNDING true
-#endif // LIBC_MATH_HAS_ASSUME_ROUND_NEAREST_ONLY
+#endif // LIBC_MATH_HAS_SKIP_ACCURATE_PASS ||
+       // LIBC_MATH_HAS_ASSUME_ROUND_NEAREST_ONLY
 
 namespace mpfr = LIBC_NAMESPACE::testing::mpfr;
 using LIBC_NAMESPACE::testing::tlog;
 
 LIBC_NOINLINE double atan2_double_eval(double y, double x) {
   return LIBC_NAMESPACE::math::double_eval::atan2(y, x);
+}
+
+LIBC_NOINLINE double atan2_double_eval_fast(double y, double x) {
+  return LIBC_NAMESPACE::math::double_eval_fast::atan2(y, x);
 }
 
 class Atan2Test : public LIBC_NAMESPACE::testing::FPTest<double> {
@@ -191,8 +204,11 @@ public:
   static_assert(true, "Require semicolon.")
 
 LIST_ATAN2_TESTS(Default, LIBC_NAMESPACE::atan2,
-                 /*ulp_tolerance=*/0.5,
+                 /*ulp_tolerance=*/TOLERANCE + 0.5,
                  /*all_rounding=*/ALL_ROUNDING);
 LIST_ATAN2_TESTS(DoubleEval, atan2_double_eval,
                  /*ulp_tolerance=*/0.5,
                  /*all_rounding=*/ALL_ROUNDING);
+LIST_ATAN2_TESTS(DoubleEvalFast, atan2_double_eval_fast,
+                 /*ulp_tolerance=*/1.5,
+                 /*all_rounding=*/false);
