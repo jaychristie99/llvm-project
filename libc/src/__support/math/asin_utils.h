@@ -1,9 +1,14 @@
-//===-- Collection of utils for asin/acos -----------------------*- C++ -*-===//
+//===----------------------------------------------------------------------===//
 //
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 // See https://llvm.org/LICENSE.txt for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 //
+//===----------------------------------------------------------------------===//
+///
+/// \file
+/// Shared lookup tables and polynomial helpers for asin and acos variants.
+///
 //===----------------------------------------------------------------------===//
 
 #ifndef LLVM_LIBC_SRC___SUPPORT_MATH_ASIN_UTILS_H
@@ -15,7 +20,9 @@
 #include "src/__support/FPUtil/nearest_integer.h"
 #include "src/__support/FPUtil/polyeval.h"
 #include "src/__support/integer_literals.h"
+#include "src/__support/macros/attributes.h"
 #include "src/__support/macros/config.h"
+#include "src/__support/macros/optimization.h"
 
 namespace LIBC_NAMESPACE_DECL {
 
@@ -68,6 +75,16 @@ LIBC_INLINE double asin_eval(double xsq) {
   double d1 = fputil::multiply_add(x4, c3, c2);
   double d2 = fputil::multiply_add(x4, c5, c4);
   return fputil::polyeval(x8, d0, d1, d2);
+}
+
+// Evaluate P(u) - 1 using a non-unrolled Horner loop over ASINF_COEFFS for
+// minimal code size in small-table double-precision asin/acos.
+LIBC_MATH_SMALL_TABLES_INLINE double asin_eval_horner(double u) {
+  double p = ASINF_COEFFS[11];
+  LIBC_LOOP_NOUNROLL
+  for (int i = 10; i >= 0; --i)
+    p = fputil::multiply_add(u, p, ASINF_COEFFS[i]);
+  return p;
 }
 
 // the coefficients for the polynomial approximation of asin(x)/(pi*x) in the
