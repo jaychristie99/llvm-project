@@ -21297,11 +21297,60 @@ static SDValue combineNarrowableShiftedLoad(SDNode *N, SelectionDAG &DAG) {
 // Combines two comparison operation and logic operation to one selection
 // operation(min, max) and logic operation. Returns new constructed Node if
 // conditions for optimization are satisfied.
+// Keep the low Y bits of X without materialising the mask:
+//   (and X, (xor (shl -1, Y), -1)) -> (xor X, (shl (srl X, Y), Y))
+//   (and X, (add (shl 1, Y), -1))  -> (xor X, (shl (srl X, Y), Y))
+// srl+sll+xor instead of li+sll+not+and. With ANDN the mask form is already
+// three instructions and its li can be shared, so leave it alone.
+static SDValue combineLowBitsMaskToShifts(SDNode *N, SelectionDAG &DAG,
+                                          const RISCVSubtarget &Subtarget) {
+  EVT VT = N->getValueType(0);
+  if (Subtarget.hasStdExtZbb() || Subtarget.hasStdExtZbkb())
+    return SDValue();
+  if (VT != Subtarget.getXLenVT() &&
+      !(VT == MVT::i32 && Subtarget.is64Bit()))
+    return SDValue();
+
+  auto MatchMask = [](SDValue M) -> SDValue {
+    if (!M.hasOneUse() || !isAllOnesConstant(M.getOperand(1)))
+      return SDValue();
+    SDValue Shl = M.getOperand(0);
+    if (Shl.getOpcode() != ISD::SHL || !Shl.hasOneUse() ||
+        isa<ConstantSDNode>(Shl.getOperand(1)))
+      return SDValue();
+    if (M.getOpcode() == ISD::XOR ? isAllOnesConstant(Shl.getOperand(0))
+                                  : isOneConstant(Shl.getOperand(0)))
+      return Shl.getOperand(1);
+    return SDValue();
+  };
+
+  for (unsigned I = 0; I != 2; ++I) {
+    SDValue X = N->getOperand(I), M = N->getOperand(1 - I);
+    if ((M.getOpcode() != ISD::XOR && M.getOpcode() != ISD::ADD) ||
+        isa<ConstantSDNode>(X))
+      continue;
+    SDValue Y = MatchMask(M);
+    if (!Y)
+      continue;
+    SDLoc DL(N);
+    // X and Y both gain a use.
+    X = DAG.getFreeze(X);
+    Y = DAG.getFreeze(Y);
+    SDValue High = DAG.getNode(ISD::SHL, DL, VT,
+                               DAG.getNode(ISD::SRL, DL, VT, X, Y), Y);
+    return DAG.getNode(ISD::XOR, DL, VT, X, High);
+  }
+  return SDValue();
+}
+
 static SDValue performANDCombine(SDNode *N,
                                  TargetLowering::DAGCombinerInfo &DCI,
                                  const RISCVSubtarget &Subtarget) {
   SelectionDAG &DAG = DCI.DAG;
   SDValue N0 = N->getOperand(0);
+
+  if (SDValue V = combineLowBitsMaskToShifts(N, DAG, Subtarget))
+    return V;
 
   // Pre-promote (i32 (and (srl X, Y), 1)) on RV64 with Zbs without zero
   // extending X. This is safe since we only need the LSB after the shift and

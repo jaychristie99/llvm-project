@@ -14,10 +14,9 @@
 define i64 @andn_zext_lowmask_i64_i32(i64 %x, i32 %n) nounwind {
 ; RV32I-LABEL: andn_zext_lowmask_i64_i32:
 ; RV32I:       # %bb.0:
-; RV32I-NEXT:    li a1, -1
+; RV32I-NEXT:    srl a1, a0, a2
 ; RV32I-NEXT:    sll a1, a1, a2
-; RV32I-NEXT:    not a1, a1
-; RV32I-NEXT:    and a0, a0, a1
+; RV32I-NEXT:    xor a0, a0, a1
 ; RV32I-NEXT:    li a1, 0
 ; RV32I-NEXT:    ret
 ;
@@ -53,13 +52,12 @@ define i64 @andn_zext_lowmask_i64_i32(i64 %x, i32 %n) nounwind {
 define i64 @andn_zext_lowmask_i64_i16(i64 %x, i16 %n) nounwind {
 ; RV32I-LABEL: andn_zext_lowmask_i64_i16:
 ; RV32I:       # %bb.0:
-; RV32I-NEXT:    li a1, -1
-; RV32I-NEXT:    lui a3, 16
+; RV32I-NEXT:    srl a1, a0, a2
 ; RV32I-NEXT:    sll a1, a1, a2
-; RV32I-NEXT:    addi a3, a3, -1
-; RV32I-NEXT:    not a1, a1
-; RV32I-NEXT:    and a0, a0, a3
-; RV32I-NEXT:    and a0, a1, a0
+; RV32I-NEXT:    lui a2, 16
+; RV32I-NEXT:    xor a0, a0, a1
+; RV32I-NEXT:    addi a2, a2, -1
+; RV32I-NEXT:    and a0, a0, a2
 ; RV32I-NEXT:    li a1, 0
 ; RV32I-NEXT:    ret
 ;
@@ -74,13 +72,12 @@ define i64 @andn_zext_lowmask_i64_i16(i64 %x, i16 %n) nounwind {
 ;
 ; RV64I-LABEL: andn_zext_lowmask_i64_i16:
 ; RV64I:       # %bb.0:
-; RV64I-NEXT:    li a2, -1
-; RV64I-NEXT:    lui a3, 16
+; RV64I-NEXT:    srl a2, a0, a1
 ; RV64I-NEXT:    sll a1, a2, a1
-; RV64I-NEXT:    addi a3, a3, -1
-; RV64I-NEXT:    not a1, a1
-; RV64I-NEXT:    and a0, a0, a3
-; RV64I-NEXT:    and a0, a1, a0
+; RV64I-NEXT:    lui a2, 16
+; RV64I-NEXT:    xor a0, a0, a1
+; RV64I-NEXT:    addi a2, a2, -1
+; RV64I-NEXT:    and a0, a0, a2
 ; RV64I-NEXT:    ret
 ;
 ; RV64ZBB-LABEL: andn_zext_lowmask_i64_i16:
@@ -99,13 +96,12 @@ define i64 @andn_zext_lowmask_i64_i16(i64 %x, i16 %n) nounwind {
 define i32 @andn_zext_lowmask_i32_i16(i32 %x, i16 %n) nounwind {
 ; RV32I-LABEL: andn_zext_lowmask_i32_i16:
 ; RV32I:       # %bb.0:
-; RV32I-NEXT:    li a2, -1
-; RV32I-NEXT:    lui a3, 16
+; RV32I-NEXT:    srl a2, a0, a1
 ; RV32I-NEXT:    sll a1, a2, a1
-; RV32I-NEXT:    addi a3, a3, -1
-; RV32I-NEXT:    not a1, a1
-; RV32I-NEXT:    and a0, a0, a3
-; RV32I-NEXT:    and a0, a1, a0
+; RV32I-NEXT:    lui a2, 16
+; RV32I-NEXT:    xor a0, a0, a1
+; RV32I-NEXT:    addi a2, a2, -1
+; RV32I-NEXT:    and a0, a0, a2
 ; RV32I-NEXT:    ret
 ;
 ; RV32ZBB-LABEL: andn_zext_lowmask_i32_i16:
@@ -117,13 +113,12 @@ define i32 @andn_zext_lowmask_i32_i16(i32 %x, i16 %n) nounwind {
 ;
 ; RV64I-LABEL: andn_zext_lowmask_i32_i16:
 ; RV64I:       # %bb.0:
-; RV64I-NEXT:    li a2, -1
-; RV64I-NEXT:    lui a3, 16
+; RV64I-NEXT:    srl a2, a0, a1
 ; RV64I-NEXT:    sll a1, a2, a1
-; RV64I-NEXT:    addi a3, a3, -1
-; RV64I-NEXT:    not a1, a1
-; RV64I-NEXT:    and a0, a0, a3
-; RV64I-NEXT:    and a0, a1, a0
+; RV64I-NEXT:    lui a2, 16
+; RV64I-NEXT:    xor a0, a0, a1
+; RV64I-NEXT:    addi a2, a2, -1
+; RV64I-NEXT:    and a0, a0, a2
 ; RV64I-NEXT:    ret
 ;
 ; RV64ZBB-LABEL: andn_zext_lowmask_i32_i16:
@@ -143,10 +138,9 @@ define i32 @andn_zext_lowmask_i32_i16(i32 %x, i16 %n) nounwind {
 define i32 @andn_zext_lowmask_i32_i8(i32 %x, i8 %n) nounwind {
 ; RV32I-LABEL: andn_zext_lowmask_i32_i8:
 ; RV32I:       # %bb.0:
-; RV32I-NEXT:    li a2, -1
+; RV32I-NEXT:    srl a2, a0, a1
 ; RV32I-NEXT:    sll a1, a2, a1
-; RV32I-NEXT:    not a1, a1
-; RV32I-NEXT:    and a0, a1, a0
+; RV32I-NEXT:    xor a0, a0, a1
 ; RV32I-NEXT:    zext.b a0, a0
 ; RV32I-NEXT:    ret
 ;
@@ -159,10 +153,9 @@ define i32 @andn_zext_lowmask_i32_i8(i32 %x, i8 %n) nounwind {
 ;
 ; RV64I-LABEL: andn_zext_lowmask_i32_i8:
 ; RV64I:       # %bb.0:
-; RV64I-NEXT:    li a2, -1
+; RV64I-NEXT:    srl a2, a0, a1
 ; RV64I-NEXT:    sll a1, a2, a1
-; RV64I-NEXT:    not a1, a1
-; RV64I-NEXT:    and a0, a1, a0
+; RV64I-NEXT:    xor a0, a0, a1
 ; RV64I-NEXT:    zext.b a0, a0
 ; RV64I-NEXT:    ret
 ;

@@ -4085,11 +4085,10 @@ define b64 @test_bitinsert_ptr_var(b64 %base, ptr %val, i32 %off) {
 ;
 ; RV64-LABEL: test_bitinsert_ptr_var:
 ; RV64:       # %bb.0:
-; RV64-NEXT:    li a3, -1
-; RV64-NEXT:    sll a3, a3, a2
-; RV64-NEXT:    not a3, a3
 ; RV64-NEXT:    sll a1, a1, a2
-; RV64-NEXT:    and a0, a0, a3
+; RV64-NEXT:    srl a3, a0, a2
+; RV64-NEXT:    sll a2, a3, a2
+; RV64-NEXT:    xor a0, a0, a2
 ; RV64-NEXT:    or a0, a0, a1
 ; RV64-NEXT:    ret
 ;
@@ -4218,11 +4217,10 @@ define b64 @test_bitinsert_ptr_addrspace1(b64 %base, ptr addrspace(1) %val, i32 
 ;
 ; RV64-LABEL: test_bitinsert_ptr_addrspace1:
 ; RV64:       # %bb.0:
-; RV64-NEXT:    li a3, -1
-; RV64-NEXT:    sll a3, a3, a2
-; RV64-NEXT:    not a3, a3
 ; RV64-NEXT:    sll a1, a1, a2
-; RV64-NEXT:    and a0, a0, a3
+; RV64-NEXT:    srl a3, a0, a2
+; RV64-NEXT:    sll a2, a3, a2
+; RV64-NEXT:    xor a0, a0, a2
 ; RV64-NEXT:    or a0, a0, a1
 ; RV64-NEXT:    ret
 ;
