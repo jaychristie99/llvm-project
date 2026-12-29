@@ -21343,6 +21343,69 @@ static SDValue combineLowBitsMaskToShifts(SDNode *N, SelectionDAG &DAG,
   return SDValue();
 }
 
+// Merge a wide low-bits mask into the shifts below it. With K = XLen - W:
+//   (and (or (shl X, C1), (srl Y, C2)), (2^W)-1)
+//     -> (srl (or (shl X, K+C1), (shl Y, K-C2)), K)
+// The mask alone costs slli+srli when it does not fit ANDI, so this is four
+// instructions instead of five. A zero-extended 16-bit byte swap is the usual
+// source. XOR works the same way; ADD does not, as low bits could carry.
+static SDValue combineMaskOfShiftPair(SDNode *N,
+                                      TargetLowering::DAGCombinerInfo &DCI,
+                                      const RISCVSubtarget &Subtarget) {
+  SelectionDAG &DAG = DCI.DAG;
+  EVT VT = N->getValueType(0);
+  if (!DCI.isAfterLegalizeDAG() || VT != Subtarget.getXLenVT())
+    return SDValue();
+
+  auto *MaskC = dyn_cast<ConstantSDNode>(N->getOperand(1));
+  SDValue Logic = N->getOperand(0);
+  if (!MaskC || !MaskC->getAPIntValue().isMask() || !Logic.hasOneUse() ||
+      (Logic.getOpcode() != ISD::OR && Logic.getOpcode() != ISD::XOR))
+    return SDValue();
+
+  unsigned XLen = Subtarget.getXLen();
+  unsigned W = MaskC->getAPIntValue().countr_one();
+  // ANDI, ZEXT.H and ZEXT.W (ADD.UW) already do the mask in one instruction.
+  if (W <= 11 || W == XLen ||
+      (W == 16 && (Subtarget.hasStdExtZbb() || Subtarget.hasStdExtZbkb())) ||
+      (W == 32 && Subtarget.hasStdExtZba()))
+    return SDValue();
+
+  SDValue Shl = Logic.getOperand(0), Srl = Logic.getOperand(1);
+  if (Shl.getOpcode() != ISD::SHL)
+    std::swap(Shl, Srl);
+  if (Shl.getOpcode() != ISD::SHL || Srl.getOpcode() != ISD::SRL ||
+      !Shl.hasOneUse() || !Srl.hasOneUse())
+    return SDValue();
+  // An inner constant mask can fold into the shift above it. A low-bits mask
+  // costs the same two shifts after the move; any other mask would have to be
+  // materialized.
+  auto HasOtherMask = [](SDValue V) {
+    if (V.getOpcode() != ISD::AND)
+      return false;
+    auto *C = dyn_cast<ConstantSDNode>(V.getOperand(1));
+    return C && !C->getAPIntValue().isMask();
+  };
+  if (HasOtherMask(Shl.getOperand(0)) || HasOtherMask(Srl.getOperand(0)))
+    return SDValue();
+  auto *C1 = dyn_cast<ConstantSDNode>(Shl.getOperand(1));
+  auto *C2 = dyn_cast<ConstantSDNode>(Srl.getOperand(1));
+  unsigned K = XLen - W;
+  if (!C1 || !C2 || C1->getAPIntValue().uge(W) || C2->getAPIntValue().uge(K))
+    return SDValue();
+
+  SDLoc DL(N);
+  SDValue Hi = DAG.getNode(
+      ISD::SHL, DL, VT, Shl.getOperand(0),
+      DAG.getShiftAmountConstant(K + C1->getZExtValue(), VT, DL));
+  SDValue Lo = DAG.getNode(
+      ISD::SHL, DL, VT, Srl.getOperand(0),
+      DAG.getShiftAmountConstant(K - C2->getZExtValue(), VT, DL));
+  return DAG.getNode(ISD::SRL, DL, VT,
+                     DAG.getNode(Logic.getOpcode(), DL, VT, Hi, Lo),
+                     DAG.getShiftAmountConstant(K, VT, DL));
+}
+
 static SDValue performANDCombine(SDNode *N,
                                  TargetLowering::DAGCombinerInfo &DCI,
                                  const RISCVSubtarget &Subtarget) {
@@ -21350,6 +21413,8 @@ static SDValue performANDCombine(SDNode *N,
   SDValue N0 = N->getOperand(0);
 
   if (SDValue V = combineLowBitsMaskToShifts(N, DAG, Subtarget))
+    return V;
+  if (SDValue V = combineMaskOfShiftPair(N, DCI, Subtarget))
     return V;
 
   // Pre-promote (i32 (and (srl X, Y), 1)) on RV64 with Zbs without zero
