@@ -51,17 +51,16 @@ define i16 @test_bswap_i16(i16 %a) nounwind {
 define i32 @test_bswap_i32(i32 %a) nounwind {
 ; RV32I-LABEL: test_bswap_i32:
 ; RV32I:       # %bb.0:
-; RV32I-NEXT:    lui a1, 16
+; RV32I-NEXT:    lui a1, 4080
+; RV32I-NEXT:    addi a1, a1, 255
 ; RV32I-NEXT:    srli a2, a0, 8
-; RV32I-NEXT:    addi a1, a1, -256
-; RV32I-NEXT:    and a2, a2, a1
-; RV32I-NEXT:    srli a3, a0, 24
-; RV32I-NEXT:    and a1, a0, a1
-; RV32I-NEXT:    slli a1, a1, 8
-; RV32I-NEXT:    slli a0, a0, 24
-; RV32I-NEXT:    or a2, a2, a3
+; RV32I-NEXT:    and a0, a0, a1
+; RV32I-NEXT:    and a1, a2, a1
+; RV32I-NEXT:    slli a0, a0, 8
+; RV32I-NEXT:    or a0, a1, a0
+; RV32I-NEXT:    srli a1, a0, 16
+; RV32I-NEXT:    slli a0, a0, 16
 ; RV32I-NEXT:    or a0, a0, a1
-; RV32I-NEXT:    or a0, a0, a2
 ; RV32I-NEXT:    ret
 ;
 ; RV64I-LABEL: test_bswap_i32:
@@ -96,26 +95,24 @@ define i32 @test_bswap_i32(i32 %a) nounwind {
 define i64 @test_bswap_i64(i64 %a) nounwind {
 ; RV32I-LABEL: test_bswap_i64:
 ; RV32I:       # %bb.0:
-; RV32I-NEXT:    lui a2, 16
+; RV32I-NEXT:    lui a2, 4080
+; RV32I-NEXT:    addi a2, a2, 255
 ; RV32I-NEXT:    srli a3, a1, 8
-; RV32I-NEXT:    addi a2, a2, -256
+; RV32I-NEXT:    and a1, a1, a2
 ; RV32I-NEXT:    and a3, a3, a2
-; RV32I-NEXT:    srli a4, a1, 24
-; RV32I-NEXT:    and a5, a1, a2
-; RV32I-NEXT:    or a3, a3, a4
-; RV32I-NEXT:    slli a5, a5, 8
-; RV32I-NEXT:    slli a1, a1, 24
-; RV32I-NEXT:    srli a4, a0, 8
-; RV32I-NEXT:    or a1, a1, a5
-; RV32I-NEXT:    and a4, a4, a2
-; RV32I-NEXT:    srli a5, a0, 24
-; RV32I-NEXT:    and a2, a0, a2
-; RV32I-NEXT:    slli a2, a2, 8
-; RV32I-NEXT:    slli a0, a0, 24
-; RV32I-NEXT:    or a4, a4, a5
-; RV32I-NEXT:    or a2, a0, a2
-; RV32I-NEXT:    or a0, a1, a3
-; RV32I-NEXT:    or a1, a2, a4
+; RV32I-NEXT:    slli a1, a1, 8
+; RV32I-NEXT:    or a1, a3, a1
+; RV32I-NEXT:    srli a3, a0, 8
+; RV32I-NEXT:    and a3, a3, a2
+; RV32I-NEXT:    and a0, a0, a2
+; RV32I-NEXT:    srli a2, a1, 16
+; RV32I-NEXT:    slli a0, a0, 8
+; RV32I-NEXT:    slli a1, a1, 16
+; RV32I-NEXT:    or a0, a3, a0
+; RV32I-NEXT:    srli a3, a0, 16
+; RV32I-NEXT:    slli a4, a0, 16
+; RV32I-NEXT:    or a0, a1, a2
+; RV32I-NEXT:    or a1, a4, a3
 ; RV32I-NEXT:    ret
 ;
 ; RV64I-LABEL: test_bswap_i64:
@@ -165,36 +162,35 @@ define i64 @test_bswap_i64(i64 %a) nounwind {
 define i7 @test_bitreverse_i7(i7 %a) nounwind {
 ; RV32I-LABEL: test_bitreverse_i7:
 ; RV32I:       # %bb.0:
-; RV32I-NEXT:    lui a1, 16
+; RV32I-NEXT:    lui a1, 4080
+; RV32I-NEXT:    addi a1, a1, 255
 ; RV32I-NEXT:    srli a2, a0, 8
-; RV32I-NEXT:    addi a1, a1, -256
-; RV32I-NEXT:    srli a3, a0, 24
-; RV32I-NEXT:    and a2, a2, a1
-; RV32I-NEXT:    and a1, a0, a1
-; RV32I-NEXT:    slli a1, a1, 8
-; RV32I-NEXT:    slli a0, a0, 24
-; RV32I-NEXT:    or a2, a2, a3
-; RV32I-NEXT:    or a0, a0, a1
-; RV32I-NEXT:    or a0, a0, a2
-; RV32I-NEXT:    lui a1, 61681
-; RV32I-NEXT:    srli a2, a0, 4
-; RV32I-NEXT:    addi a1, a1, -241
-; RV32I-NEXT:    and a2, a2, a1
-; RV32I-NEXT:    and a0, a0, a1
-; RV32I-NEXT:    slli a0, a0, 4
-; RV32I-NEXT:    lui a1, 209715
-; RV32I-NEXT:    or a0, a2, a0
-; RV32I-NEXT:    addi a1, a1, 819
-; RV32I-NEXT:    srli a2, a0, 2
 ; RV32I-NEXT:    and a0, a0, a1
 ; RV32I-NEXT:    and a1, a2, a1
+; RV32I-NEXT:    slli a0, a0, 8
+; RV32I-NEXT:    or a0, a1, a0
+; RV32I-NEXT:    srli a1, a0, 16
+; RV32I-NEXT:    slli a0, a0, 16
+; RV32I-NEXT:    lui a2, 61681
+; RV32I-NEXT:    or a0, a0, a1
+; RV32I-NEXT:    addi a1, a2, -241
+; RV32I-NEXT:    srli a2, a0, 4
+; RV32I-NEXT:    and a0, a0, a1
+; RV32I-NEXT:    and a1, a2, a1
+; RV32I-NEXT:    lui a2, 209715
+; RV32I-NEXT:    slli a0, a0, 4
+; RV32I-NEXT:    addi a2, a2, 819
+; RV32I-NEXT:    or a0, a1, a0
+; RV32I-NEXT:    srli a1, a0, 2
+; RV32I-NEXT:    and a0, a0, a2
+; RV32I-NEXT:    and a1, a1, a2
 ; RV32I-NEXT:    slli a0, a0, 2
 ; RV32I-NEXT:    or a0, a1, a0
-; RV32I-NEXT:    srli a1, a0, 1
-; RV32I-NEXT:    lui a2, 348160
-; RV32I-NEXT:    lui a3, 344064
-; RV32I-NEXT:    and a0, a0, a2
-; RV32I-NEXT:    and a1, a1, a3
+; RV32I-NEXT:    lui a1, 348160
+; RV32I-NEXT:    srli a2, a0, 1
+; RV32I-NEXT:    and a0, a0, a1
+; RV32I-NEXT:    lui a1, 344064
+; RV32I-NEXT:    and a1, a2, a1
 ; RV32I-NEXT:    slli a0, a0, 1
 ; RV32I-NEXT:    or a0, a1, a0
 ; RV32I-NEXT:    srli a0, a0, 25
@@ -591,33 +587,32 @@ define i16 @test_bitreverse_i16(i16 %a) nounwind {
 define i32 @test_bitreverse_i32(i32 %a) nounwind {
 ; RV32I-LABEL: test_bitreverse_i32:
 ; RV32I:       # %bb.0:
-; RV32I-NEXT:    lui a1, 16
+; RV32I-NEXT:    lui a1, 4080
+; RV32I-NEXT:    addi a1, a1, 255
 ; RV32I-NEXT:    srli a2, a0, 8
-; RV32I-NEXT:    addi a1, a1, -256
-; RV32I-NEXT:    srli a3, a0, 24
-; RV32I-NEXT:    and a2, a2, a1
-; RV32I-NEXT:    and a1, a0, a1
-; RV32I-NEXT:    or a2, a2, a3
-; RV32I-NEXT:    slli a1, a1, 8
-; RV32I-NEXT:    slli a0, a0, 24
-; RV32I-NEXT:    or a0, a0, a1
-; RV32I-NEXT:    lui a1, 61681
-; RV32I-NEXT:    or a0, a0, a2
-; RV32I-NEXT:    addi a1, a1, -241
-; RV32I-NEXT:    srli a2, a0, 4
 ; RV32I-NEXT:    and a0, a0, a1
 ; RV32I-NEXT:    and a1, a2, a1
-; RV32I-NEXT:    slli a0, a0, 4
+; RV32I-NEXT:    slli a0, a0, 8
+; RV32I-NEXT:    lui a2, 61681
 ; RV32I-NEXT:    or a0, a1, a0
-; RV32I-NEXT:    lui a1, 209715
+; RV32I-NEXT:    srli a1, a0, 16
+; RV32I-NEXT:    slli a0, a0, 16
+; RV32I-NEXT:    addi a2, a2, -241
+; RV32I-NEXT:    or a0, a0, a1
+; RV32I-NEXT:    srli a1, a0, 4
+; RV32I-NEXT:    and a0, a0, a2
+; RV32I-NEXT:    and a1, a1, a2
+; RV32I-NEXT:    slli a0, a0, 4
+; RV32I-NEXT:    lui a2, 209715
+; RV32I-NEXT:    or a0, a1, a0
+; RV32I-NEXT:    addi a1, a2, 819
 ; RV32I-NEXT:    srli a2, a0, 2
-; RV32I-NEXT:    addi a1, a1, 819
-; RV32I-NEXT:    and a2, a2, a1
 ; RV32I-NEXT:    and a0, a0, a1
+; RV32I-NEXT:    and a1, a2, a1
 ; RV32I-NEXT:    slli a0, a0, 2
-; RV32I-NEXT:    lui a1, 349525
-; RV32I-NEXT:    or a0, a2, a0
-; RV32I-NEXT:    addi a1, a1, 1365
+; RV32I-NEXT:    lui a2, 349525
+; RV32I-NEXT:    or a0, a1, a0
+; RV32I-NEXT:    addi a1, a2, 1365
 ; RV32I-NEXT:    srli a2, a0, 1
 ; RV32I-NEXT:    and a0, a0, a1
 ; RV32I-NEXT:    and a1, a2, a1
@@ -746,22 +741,21 @@ define i32 @test_bitreverse_i32(i32 %a) nounwind {
 define i64 @test_bitreverse_i64(i64 %a) nounwind {
 ; RV32I-LABEL: test_bitreverse_i64:
 ; RV32I:       # %bb.0:
-; RV32I-NEXT:    lui a2, 16
+; RV32I-NEXT:    lui a2, 4080
+; RV32I-NEXT:    addi a2, a2, 255
 ; RV32I-NEXT:    srli a3, a1, 8
-; RV32I-NEXT:    addi a2, a2, -256
+; RV32I-NEXT:    and a1, a1, a2
 ; RV32I-NEXT:    and a3, a3, a2
-; RV32I-NEXT:    srli a4, a1, 24
-; RV32I-NEXT:    and a5, a1, a2
-; RV32I-NEXT:    slli a5, a5, 8
-; RV32I-NEXT:    slli a1, a1, 24
-; RV32I-NEXT:    or a3, a3, a4
-; RV32I-NEXT:    or a1, a1, a5
+; RV32I-NEXT:    slli a1, a1, 8
+; RV32I-NEXT:    or a1, a3, a1
+; RV32I-NEXT:    srli a3, a1, 16
+; RV32I-NEXT:    slli a1, a1, 16
+; RV32I-NEXT:    lui a4, 61681
 ; RV32I-NEXT:    or a1, a1, a3
-; RV32I-NEXT:    lui a3, 61681
+; RV32I-NEXT:    addi a3, a4, -241
 ; RV32I-NEXT:    srli a4, a1, 4
-; RV32I-NEXT:    addi a3, a3, -241
-; RV32I-NEXT:    and a4, a4, a3
 ; RV32I-NEXT:    and a1, a1, a3
+; RV32I-NEXT:    and a4, a4, a3
 ; RV32I-NEXT:    slli a1, a1, 4
 ; RV32I-NEXT:    lui a5, 209715
 ; RV32I-NEXT:    or a1, a4, a1
@@ -772,23 +766,22 @@ define i64 @test_bitreverse_i64(i64 %a) nounwind {
 ; RV32I-NEXT:    slli a1, a1, 2
 ; RV32I-NEXT:    or a1, a5, a1
 ; RV32I-NEXT:    srli a5, a0, 8
+; RV32I-NEXT:    srli a6, a1, 1
 ; RV32I-NEXT:    and a5, a5, a2
-; RV32I-NEXT:    srli a6, a0, 24
-; RV32I-NEXT:    srli a7, a1, 1
-; RV32I-NEXT:    or a5, a5, a6
-; RV32I-NEXT:    lui a6, 349525
-; RV32I-NEXT:    and a2, a0, a2
-; RV32I-NEXT:    slli a2, a2, 8
-; RV32I-NEXT:    slli a0, a0, 24
-; RV32I-NEXT:    addi a6, a6, 1365
-; RV32I-NEXT:    or a0, a0, a2
-; RV32I-NEXT:    and a2, a7, a6
+; RV32I-NEXT:    and a0, a0, a2
+; RV32I-NEXT:    lui a2, 349525
+; RV32I-NEXT:    slli a0, a0, 8
+; RV32I-NEXT:    addi a2, a2, 1365
+; RV32I-NEXT:    or a0, a5, a0
+; RV32I-NEXT:    srli a5, a0, 16
+; RV32I-NEXT:    slli a0, a0, 16
+; RV32I-NEXT:    and a6, a6, a2
 ; RV32I-NEXT:    or a0, a0, a5
 ; RV32I-NEXT:    srli a5, a0, 4
 ; RV32I-NEXT:    and a0, a0, a3
 ; RV32I-NEXT:    and a3, a5, a3
 ; RV32I-NEXT:    slli a0, a0, 4
-; RV32I-NEXT:    and a1, a1, a6
+; RV32I-NEXT:    and a1, a1, a2
 ; RV32I-NEXT:    or a0, a3, a0
 ; RV32I-NEXT:    srli a3, a0, 2
 ; RV32I-NEXT:    and a0, a0, a4
@@ -797,11 +790,11 @@ define i64 @test_bitreverse_i64(i64 %a) nounwind {
 ; RV32I-NEXT:    slli a1, a1, 1
 ; RV32I-NEXT:    or a0, a3, a0
 ; RV32I-NEXT:    srli a3, a0, 1
-; RV32I-NEXT:    and a0, a0, a6
-; RV32I-NEXT:    and a3, a3, a6
-; RV32I-NEXT:    slli a4, a0, 1
-; RV32I-NEXT:    or a0, a2, a1
-; RV32I-NEXT:    or a1, a3, a4
+; RV32I-NEXT:    and a0, a0, a2
+; RV32I-NEXT:    and a2, a3, a2
+; RV32I-NEXT:    slli a3, a0, 1
+; RV32I-NEXT:    or a0, a6, a1
+; RV32I-NEXT:    or a1, a2, a3
 ; RV32I-NEXT:    ret
 ;
 ; RV64I-LABEL: test_bitreverse_i64:

@@ -21656,9 +21656,60 @@ static SDValue combineOrOfMaskedToMerge(SDNode *N, SelectionDAG &DAG,
   return DAG.getNode(RISCVISD::MERGE, DL, VT, Mask, Y, X);
 }
 
+// A full 32-bit byte swap that is still in its expanded form after
+// legalization needs one instruction fewer with a single 0x00FF00FF mask:
+// swap the bytes inside each half, then swap the halves. This is done late, on
+// purpose: the usual expansion simplifies better when some bits are known, not
+// demanded, or stored one byte at a time.
+static SDValue combineExpandedBSwap32(SDNode *N,
+                                      TargetLowering::DAGCombinerInfo &DCI,
+                                      const RISCVSubtarget &Subtarget) {
+  using namespace SDPatternMatch;
+  SelectionDAG &DAG = DCI.DAG;
+  if (!DCI.isAfterLegalizeDAG() || Subtarget.is64Bit() ||
+      N->getValueType(0) != MVT::i32)
+    return SDValue();
+  // A right shift of the result drops half of the usual expansion.
+  if (N->hasOneUse() && N->user_begin()->getOpcode() == ISD::SRL)
+    return SDValue();
+
+  SDValue X;
+  auto HiPair = m_OneUse(m_Or(
+      m_OneUse(m_Shl(m_Value(X), m_SpecificInt(24))),
+      m_OneUse(m_Shl(m_OneUse(m_And(m_Deferred(X), m_SpecificInt(0xFF00))),
+                     m_SpecificInt(8)))));
+  auto LoPair = m_OneUse(m_Or(
+      m_OneUse(m_And(m_OneUse(m_Srl(m_Deferred(X), m_SpecificInt(8))),
+                     m_SpecificInt(0xFF00))),
+      m_OneUse(m_Srl(m_Deferred(X), m_SpecificInt(24)))));
+  if (!sd_match(N->getOperand(0), HiPair) ||
+      !sd_match(N->getOperand(1), LoPair)) {
+    X = SDValue();
+    if (!sd_match(N->getOperand(1), HiPair) ||
+        !sd_match(N->getOperand(0), LoPair))
+      return SDValue();
+  }
+
+  SDLoc DL(N);
+  EVT VT = MVT::i32;
+  SDValue Mask = DAG.getConstant(0x00FF00FF, DL, VT);
+  SDValue C8 = DAG.getShiftAmountConstant(8, VT, DL);
+  SDValue C16 = DAG.getShiftAmountConstant(16, VT, DL);
+  SDValue Odd = DAG.getNode(ISD::AND, DL, VT,
+                            DAG.getNode(ISD::SRL, DL, VT, X, C8), Mask);
+  SDValue Even = DAG.getNode(ISD::SHL, DL, VT,
+                             DAG.getNode(ISD::AND, DL, VT, X, Mask), C8);
+  SDValue T = DAG.getNode(ISD::OR, DL, VT, Odd, Even);
+  return DAG.getNode(ISD::OR, DL, VT, DAG.getNode(ISD::SHL, DL, VT, T, C16),
+                     DAG.getNode(ISD::SRL, DL, VT, T, C16));
+}
+
 static SDValue performORCombine(SDNode *N, TargetLowering::DAGCombinerInfo &DCI,
                                 const RISCVSubtarget &Subtarget) {
   SelectionDAG &DAG = DCI.DAG;
+
+  if (SDValue V = combineExpandedBSwap32(N, DCI, Subtarget))
+    return V;
 
   if (SDValue V = combineOrAndToBitfieldInsert(N, DAG, Subtarget))
     return V;

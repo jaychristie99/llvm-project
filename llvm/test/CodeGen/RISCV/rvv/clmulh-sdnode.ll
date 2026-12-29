@@ -17507,9 +17507,10 @@ define <vscale x 16 x i32> @clmulh_nxv16i32_vx(<vscale x 16 x i32> %va, i32 %b) 
 ; RV32V-NEXT:    add a5, sp, a5
 ; RV32V-NEXT:    addi a5, a5, 16
 ; RV32V-NEXT:    vs8r.v v8, (a5) # vscale x 64-byte Folded Spill
-; RV32V-NEXT:    lui t0, 69905
-; RV32V-NEXT:    addi t0, t0, 273
-; RV32V-NEXT:    srli a5, a0, 8
+; RV32V-NEXT:    lui a5, 69905
+; RV32V-NEXT:    lui a6, 4080
+; RV32V-NEXT:    addi t0, a5, 273
+; RV32V-NEXT:    addi a5, a6, 255
 ; RV32V-NEXT:    vand.vx v16, v24, t0
 ; RV32V-NEXT:    addi a6, sp, 16
 ; RV32V-NEXT:    vs8r.v v24, (a6) # vscale x 64-byte Folded Spill
@@ -17518,13 +17519,13 @@ define <vscale x 16 x i32> @clmulh_nxv16i32_vx(<vscale x 16 x i32> %va, i32 %b) 
 ; RV32V-NEXT:    add a6, sp, a6
 ; RV32V-NEXT:    addi a6, a6, 16
 ; RV32V-NEXT:    vs8r.v v16, (a6) # vscale x 64-byte Folded Spill
-; RV32V-NEXT:    and a5, a5, a1
-; RV32V-NEXT:    srli a6, a0, 24
-; RV32V-NEXT:    and t1, a0, a1
-; RV32V-NEXT:    slli t1, t1, 8
-; RV32V-NEXT:    slli a0, a0, 24
-; RV32V-NEXT:    or a5, a5, a6
-; RV32V-NEXT:    or a0, a0, t1
+; RV32V-NEXT:    srli a6, a0, 8
+; RV32V-NEXT:    and a0, a0, a5
+; RV32V-NEXT:    and a5, a6, a5
+; RV32V-NEXT:    slli a0, a0, 8
+; RV32V-NEXT:    or a0, a5, a0
+; RV32V-NEXT:    srli a5, a0, 16
+; RV32V-NEXT:    slli a0, a0, 16
 ; RV32V-NEXT:    or a0, a0, a5
 ; RV32V-NEXT:    srli a5, a0, 4
 ; RV32V-NEXT:    and a0, a0, a2
@@ -18431,9 +18432,10 @@ define <vscale x 16 x i32> @clmulh_nxv16i32_vx(<vscale x 16 x i32> %va, i32 %b) 
 ; RV32ZVBC64-NEXT:    add a5, sp, a5
 ; RV32ZVBC64-NEXT:    addi a5, a5, 16
 ; RV32ZVBC64-NEXT:    vs8r.v v8, (a5) # vscale x 64-byte Folded Spill
-; RV32ZVBC64-NEXT:    lui t0, 69905
-; RV32ZVBC64-NEXT:    addi t0, t0, 273
-; RV32ZVBC64-NEXT:    srli a5, a0, 8
+; RV32ZVBC64-NEXT:    lui a5, 69905
+; RV32ZVBC64-NEXT:    lui a6, 4080
+; RV32ZVBC64-NEXT:    addi t0, a5, 273
+; RV32ZVBC64-NEXT:    addi a5, a6, 255
 ; RV32ZVBC64-NEXT:    vand.vx v16, v24, t0
 ; RV32ZVBC64-NEXT:    addi a6, sp, 16
 ; RV32ZVBC64-NEXT:    vs8r.v v24, (a6) # vscale x 64-byte Folded Spill
@@ -18442,13 +18444,13 @@ define <vscale x 16 x i32> @clmulh_nxv16i32_vx(<vscale x 16 x i32> %va, i32 %b) 
 ; RV32ZVBC64-NEXT:    add a6, sp, a6
 ; RV32ZVBC64-NEXT:    addi a6, a6, 16
 ; RV32ZVBC64-NEXT:    vs8r.v v16, (a6) # vscale x 64-byte Folded Spill
-; RV32ZVBC64-NEXT:    and a5, a5, a1
-; RV32ZVBC64-NEXT:    srli a6, a0, 24
-; RV32ZVBC64-NEXT:    and t1, a0, a1
-; RV32ZVBC64-NEXT:    slli t1, t1, 8
-; RV32ZVBC64-NEXT:    slli a0, a0, 24
-; RV32ZVBC64-NEXT:    or a5, a5, a6
-; RV32ZVBC64-NEXT:    or a0, a0, t1
+; RV32ZVBC64-NEXT:    srli a6, a0, 8
+; RV32ZVBC64-NEXT:    and a0, a0, a5
+; RV32ZVBC64-NEXT:    and a5, a6, a5
+; RV32ZVBC64-NEXT:    slli a0, a0, 8
+; RV32ZVBC64-NEXT:    or a0, a5, a0
+; RV32ZVBC64-NEXT:    srli a5, a0, 16
+; RV32ZVBC64-NEXT:    slli a0, a0, 16
 ; RV32ZVBC64-NEXT:    or a0, a0, a5
 ; RV32ZVBC64-NEXT:    srli a5, a0, 4
 ; RV32ZVBC64-NEXT:    and a0, a0, a2
