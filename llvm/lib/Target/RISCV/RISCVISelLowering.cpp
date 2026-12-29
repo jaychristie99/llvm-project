@@ -2013,6 +2013,8 @@ RISCVTargetLowering::RISCVTargetLowering(const TargetMachine &TM,
                        ISD::AND, ISD::OR, ISD::XOR, ISD::SETCC, ISD::SELECT,
                        ISD::SRA});
   setTargetDAGCombine(ISD::SIGN_EXTEND_INREG);
+  if (!Subtarget.hasStdExtP())
+    setTargetDAGCombine({ISD::UADDSAT, ISD::USUBSAT});
 
   if (Subtarget.hasStdExtFOrZfinx())
     setTargetDAGCombine({ISD::FADD, ISD::FMAXNUM, ISD::FMINNUM, ISD::FMUL});
@@ -26205,6 +26207,33 @@ static bool isI32SignExtended(SDValue Lo, SDValue Hi) {
   return sd_match(Hi, m_Sra(m_Specific(Lo), m_SpecificInt(31)));
 }
 
+// Saturating increment and decrement need no overflow check:
+//   (uaddsat X, 1) -> (add X, (zext (setne X, -1)))   sltiu+add
+//   (usubsat X, 1) -> (sub X, (zext (setne X, 0)))    snez+sub
+// Either pair is shorter than the generic expansion and than the Zbb
+// li+minu+addi and li+maxu+addi sequences.
+static SDValue performAddSubSatByOneCombine(SDNode *N, SelectionDAG &DAG,
+                                            const RISCVSubtarget &Subtarget) {
+  EVT VT = N->getValueType(0);
+  if (VT != Subtarget.getXLenVT() &&
+      !(VT == MVT::i32 && Subtarget.is64Bit()))
+    return SDValue();
+  if (!isOneConstant(N->getOperand(1)))
+    return SDValue();
+
+  SDLoc DL(N);
+  bool IsAdd = N->getOpcode() == ISD::UADDSAT;
+  // X gains a use, so make sure both uses see the same value.
+  SDValue X = DAG.getFreeze(N->getOperand(0));
+  SDValue Limit = IsAdd ? DAG.getAllOnesConstant(DL, VT)
+                        : DAG.getConstant(0, DL, VT);
+  EVT CCVT = DAG.getTargetLoweringInfo().getSetCCResultType(
+      DAG.getDataLayout(), *DAG.getContext(), VT);
+  SDValue NotAtLimit = DAG.getSetCC(DL, CCVT, X, Limit, ISD::SETNE);
+  return DAG.getNode(IsAdd ? ISD::ADD : ISD::SUB, DL, VT, X,
+                     DAG.getZExtOrTrunc(NotAtLimit, DL, VT));
+}
+
 SDValue RISCVTargetLowering::PerformDAGCombine(SDNode *N,
                                                DAGCombinerInfo &DCI) const {
   SelectionDAG &DAG = DCI.DAG;
@@ -26228,6 +26257,9 @@ SDValue RISCVTargetLowering::PerformDAGCombine(SDNode *N,
   switch (N->getOpcode()) {
   default:
     break;
+  case ISD::UADDSAT:
+  case ISD::USUBSAT:
+    return performAddSubSatByOneCombine(N, DAG, Subtarget);
   case RISCVISD::SplitF64: {
     SDValue Op0 = N->getOperand(0);
     // If the input to SplitF64 is just BuildPairF64 then the operation is
